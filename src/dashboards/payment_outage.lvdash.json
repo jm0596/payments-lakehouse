@@ -1,0 +1,1065 @@
+{
+  "datasets": [
+    {
+      "name": "ds_metrics",
+      "displayName": "Payment metrics (metric view)",
+      "asset_name": "payment_metrics"
+    },
+    {
+      "name": "ds_enterprise_impact",
+      "displayName": "Enterprise customers hit by the outage",
+      "queryLines": [
+        "SELECT customer_id,\n",
+        "       coalesce(customer_name, customer_id) AS customer,\n",
+        "       region, country, gateways_used,\n",
+        "       failed_orders,\n",
+        "       system_failed_attempts AS gateway_errors,\n",
+        "       lost_revenue,\n",
+        "       revenue_30d_before,\n",
+        "       worst_latency_ms,\n",
+        "       CASE WHEN downgraded_within_window THEN 'Downgraded to ' || downgraded_to\n",
+        "            WHEN current_tier IS NULL THEN 'Account closed'\n",
+        "            ELSE 'Still enterprise' END AS status_after,\n",
+        "       downgrade_ts\n",
+        "FROM customer_outage_impact\n",
+        "WHERE tier_at_outage = 'enterprise' AND system_failed_attempts > 0\n",
+        "ORDER BY lost_revenue DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Payments Performance Dashboard"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Revenue, payment failures and lost revenue across gateways, regions and customer tiers, with the impact of gateway outages on enterprise customers. Measures come from the governed metric view `payment_metrics`. Use the filters at the top for date, region and gateway."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Revenue)",
+                      "expression": "MEASURE(`Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Revenue)",
+                  "displayName": "Revenue",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Orders)",
+                      "expression": "MEASURE(`Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Orders)",
+                  "displayName": "Orders"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Orders"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-failed-orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Failed Orders)",
+                      "expression": "MEASURE(`Failed Orders`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Failed Orders)",
+                  "displayName": "Failed orders"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Failed orders"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-failure-rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Payment Failure Rate)",
+                      "expression": "MEASURE(`Payment Failure Rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Payment Failure Rate)",
+                  "displayName": "Payment failure rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Payment failure rate"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-lost-revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Lost Revenue)",
+                      "expression": "MEASURE(`Lost Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Lost Revenue)",
+                  "displayName": "Lost revenue (all failed payments)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Lost revenue (all failed payments)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-outage-cost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Gateway Error Lost Revenue)",
+                      "expression": "MEASURE(`Gateway Error Lost Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Gateway Error Lost Revenue)",
+                  "displayName": "Lost revenue from gateway errors",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Lost revenue from gateway errors"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 6,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-affected-enterprise",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "measure(Affected Enterprise Customers)",
+                      "expression": "MEASURE(`Affected Enterprise Customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Affected Enterprise Customers)",
+                  "displayName": "Affected enterprise customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Affected enterprise customers"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 6,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "hourly-failure-rate-by-gateway",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "Order Hour",
+                      "expression": "`Order Hour`"
+                    },
+                    {
+                      "name": "Gateway",
+                      "expression": "`Gateway`"
+                    },
+                    {
+                      "name": "measure(Payment Failure Rate)",
+                      "expression": "MEASURE(`Payment Failure Rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Order Hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Hour (UTC)"
+                },
+                "y": {
+                  "fieldName": "measure(Payment Failure Rate)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Payment failure rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "Gateway",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "atlas_pay",
+                        "color": "#E5484D"
+                      },
+                      {
+                        "value": "beacon_pay",
+                        "color": "#2272B4"
+                      },
+                      {
+                        "value": "cobalt_pay",
+                        "color": "#3BA17A"
+                      }
+                    ]
+                  },
+                  "displayName": "Gateway"
+                }
+              },
+              "annotations": [
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2026-11-12T09:00:00.000",
+                      "dataType": "DATETIME"
+                    },
+                    "label": {
+                      "value": "atlas_pay outage 12 Nov 09:00-14:00"
+                    },
+                    "color": {
+                      "value": {
+                        "hex": "#E5484D"
+                      }
+                    }
+                  }
+                }
+              ],
+              "frame": {
+                "showTitle": true,
+                "title": "Hourly payment failure rate by gateway",
+                "showDescription": true,
+                "description": "Share of payment attempts that failed, per gateway and hour."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "outage-lost-revenue-region-tier",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "Region",
+                      "expression": "`Region`"
+                    },
+                    {
+                      "name": "Tier",
+                      "expression": "`Tier`"
+                    },
+                    {
+                      "name": "measure(Gateway Error Lost Revenue)",
+                      "expression": "MEASURE(`Gateway Error Lost Revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "Region",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "NA",
+                        "EU",
+                        "APAC",
+                        "LATAM"
+                      ]
+                    }
+                  },
+                  "displayName": "Region"
+                },
+                "y": {
+                  "fieldName": "measure(Gateway Error Lost Revenue)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Outage lost revenue",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "Tier",
+                  "displayName": "Tier",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "enterprise",
+                        "color": "#4E5185"
+                      },
+                      {
+                        "value": "plus",
+                        "color": "#DE5582"
+                      },
+                      {
+                        "value": "standard",
+                        "color": "#FFA600"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gateway error lost revenue by region and tier",
+                "showDescription": true,
+                "description": "Orders lost to gateway errors (timeouts, processor unavailable)."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "atlas-pay-recovery",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "Order Hour",
+                      "expression": "`Order Hour`"
+                    },
+                    {
+                      "name": "measure(Payment Failure Rate)",
+                      "expression": "MEASURE(`Payment Failure Rate`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`Gateway` = 'atlas_pay'"
+                    },
+                    {
+                      "expression": "`Order Date` BETWEEN DATE'2026-11-11' AND DATE'2026-11-13'"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "Order Hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Hour (UTC)"
+                },
+                "y": {
+                  "fieldName": "measure(Payment Failure Rate)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "atlas_pay failure rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "annotations": [
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2026-11-12T14:00:00.000",
+                      "dataType": "DATETIME"
+                    },
+                    "label": {
+                      "value": "Fix deployed 14:00"
+                    },
+                    "color": {
+                      "value": {
+                        "hex": "#3BA17A"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "0.025",
+                      "dataType": "DOUBLE"
+                    },
+                    "label": {
+                      "value": "Normal ~2.5%"
+                    },
+                    "color": {
+                      "value": {
+                        "hex": "#8D99A6"
+                      }
+                    }
+                  }
+                }
+              ],
+              "frame": {
+                "showTitle": true,
+                "title": "Recovery trend: hourly failure rate",
+                "showDescription": true,
+                "description": "Failure rate before, during and after the latest incident (atlas_pay, 11-13 Nov)."
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 15,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top-impacted-enterprise-customers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_enterprise_impact",
+                  "fields": [
+                    {
+                      "name": "customer",
+                      "expression": "`customer`"
+                    },
+                    {
+                      "name": "customer_id",
+                      "expression": "`customer_id`"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "gateways_used",
+                      "expression": "`gateways_used`"
+                    },
+                    {
+                      "name": "failed_orders",
+                      "expression": "`failed_orders`"
+                    },
+                    {
+                      "name": "gateway_errors",
+                      "expression": "`gateway_errors`"
+                    },
+                    {
+                      "name": "lost_revenue",
+                      "expression": "`lost_revenue`"
+                    },
+                    {
+                      "name": "revenue_30d_before",
+                      "expression": "`revenue_30d_before`"
+                    },
+                    {
+                      "name": "worst_latency_ms",
+                      "expression": "`worst_latency_ms`"
+                    },
+                    {
+                      "name": "status_after",
+                      "expression": "`status_after`"
+                    },
+                    {
+                      "name": "downgrade_ts",
+                      "expression": "`downgrade_ts`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "customer",
+                    "displayName": "Customer"
+                  },
+                  {
+                    "fieldName": "customer_id",
+                    "displayName": "ID"
+                  },
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region"
+                  },
+                  {
+                    "fieldName": "country",
+                    "displayName": "Country"
+                  },
+                  {
+                    "fieldName": "gateways_used",
+                    "displayName": "Gateways"
+                  },
+                  {
+                    "fieldName": "failed_orders",
+                    "displayName": "Failed orders"
+                  },
+                  {
+                    "fieldName": "gateway_errors",
+                    "displayName": "Gateway errors"
+                  },
+                  {
+                    "fieldName": "lost_revenue",
+                    "displayName": "Lost revenue",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "USD",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "revenue_30d_before",
+                    "displayName": "Revenue, 30 days before",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "USD",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "worst_latency_ms",
+                    "displayName": "Worst latency (ms)"
+                  },
+                  {
+                    "fieldName": "status_after",
+                    "displayName": "After the outage",
+                    "style": {
+                      "type": "basic",
+                      "rules": [
+                        {
+                          "condition": {
+                            "operand": {
+                              "type": "data-value",
+                              "value": "Downgraded to plus"
+                            },
+                            "operator": "="
+                          },
+                          "backgroundColor": {
+                            "hex": "#FDE2E1"
+                          }
+                        },
+                        {
+                          "condition": {
+                            "operand": {
+                              "type": "data-value",
+                              "value": "Downgraded to standard"
+                            },
+                            "operator": "="
+                          },
+                          "backgroundColor": {
+                            "hex": "#FDE2E1"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "fieldName": "downgrade_ts",
+                    "displayName": "Downgraded at"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Most affected enterprise customers",
+                "showDescription": true,
+                "description": "Enterprise customers with gateway errors during the incident window, by lost revenue. Highlighted rows downgraded within 14 days."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 12,
+            "height": 9
+          }
+        }
+      ]
+    },
+    {
+      "name": "filters",
+      "displayName": "Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter-date",
+            "queries": [
+              {
+                "name": "filter-date_ds_metrics",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "Order Date",
+                      "expression": "`Order Date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Order Date",
+                    "displayName": "Order date",
+                    "queryName": "filter-date_ds_metrics"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Order date"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter-region",
+            "queries": [
+              {
+                "name": "filter-region_ds_metrics",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "Region",
+                      "expression": "`Region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filter-region_ds_enterprise_impact",
+                "query": {
+                  "datasetName": "ds_enterprise_impact",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Region",
+                    "displayName": "Region",
+                    "queryName": "filter-region_ds_metrics"
+                  },
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region",
+                    "queryName": "filter-region_ds_enterprise_impact"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Region"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter-gateway",
+            "queries": [
+              {
+                "name": "filter-gateway_ds_metrics",
+                "query": {
+                  "datasetName": "ds_metrics",
+                  "fields": [
+                    {
+                      "name": "Gateway",
+                      "expression": "`Gateway`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "Gateway",
+                    "displayName": "Gateway",
+                    "queryName": "filter-gateway_ds_metrics"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gateway"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F7F8FA",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#E4E7EB",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#2272B4",
+        "#E5484D",
+        "#3BA17A",
+        "#FFA600",
+        "#4E5185",
+        "#DE5582",
+        "#8D99A6"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

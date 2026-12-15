@@ -1,0 +1,27 @@
+resources:
+  pipelines:
+    payments_lakehouse:
+      name: payments_lakehouse_medallion_${bundle.target}
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.silver.name}
+      serverless: true
+      channel: current
+      root_path: ../src/pipelines/payments_lakehouse
+      libraries:
+        - glob:
+            include: ../src/pipelines/payments_lakehouse/transformations/**
+      parameters:
+        landing_path: /Volumes/${var.catalog}/${var.base_schema}/raw_data
+        # names are always built as catalog.schema.table so they never fall back to the workspace default catalog
+        catalog: ${var.catalog}
+        bronze_schema: ${resources.schemas.bronze.name}
+        silver_schema: ${resources.schemas.silver.name}
+        gold_schema: ${resources.schemas.gold.name}
+        # the update fails if more than this % of bronze orders never reach silver
+        max_order_loss_pct: "2.0"
+        # incident window analysed by gold.customer_outage_impact (UTC)
+        outage_start: "2026-11-12 09:00:00"
+        outage_end: "2026-11-12 14:00:00"
+        downgrade_window_days: "14"
+      tags:
+        project: payments_lakehouse

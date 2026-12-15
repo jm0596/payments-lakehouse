@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    payments_lakehouse_semantic_layer:
+      name: payments_lakehouse_semantic_layer_${bundle.target}
+      description: >-
+        Applies the committed metric view definition (payment_metrics) to the gold schema.
+        Run after changing src/semantic/*.sql. Manually run; emails on failure.
+      max_concurrent_runs: 1
+      performance_target: STANDARD  # one DDL statement, nothing waits on it
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: gold_schema
+          default: ${resources.schemas.gold.name}
+      tasks:
+        - task_key: create_metric_view
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/semantic/payment_metrics.metric_view.sql
+      tags:
+        project: payments_lakehouse
+        aidevkit_project: ai-dev-kit

@@ -1,0 +1,21 @@
+# Local Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Databricks CLI / bundle local state (contains workspace URL, user paths, resource ids)
+.databricks/
+.databrickscfg
+*.env
+.env*
+
+# Local bundle variable overrides
+variable-overrides.json
+
+# Editor settings
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: ${var.base_schema}_bronze
+      comment: Bronze - raw source rows ingested incrementally with file lineage
+
+    silver:
+      catalog_name: ${var.catalog}
+      name: ${var.base_schema}_silver
+      comment: Silver - cleaned, typed, de-duplicated data; customers as SCD Type 2
+
+    gold:
+      catalog_name: ${var.catalog}
+      name: ${var.base_schema}_gold
+      comment: Gold - business aggregates and the order fact for the semantic layer

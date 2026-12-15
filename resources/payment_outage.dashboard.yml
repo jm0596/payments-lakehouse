@@ -1,0 +1,10 @@
+resources:
+  dashboards:
+    payment_outage:
+      display_name: "Payments Performance (${bundle.target})"
+      file_path: ../src/dashboards/payment_outage.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      # Dataset queries use bare names (payment_metrics, customer_outage_impact);
+      # these resolve them to the gold schema of the target's catalog.
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.gold.name}

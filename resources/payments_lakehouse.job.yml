@@ -1,0 +1,22 @@
+resources:
+  jobs:
+    payments_lakehouse_refresh:
+      name: payments_lakehouse_refresh_${bundle.target}
+      description: >-
+        Manually run: incremental update of the payments medallion pipeline
+        (new landing files only, never a full refresh). Emails on failure.
+      # no schedule or trigger on purpose: runs only when started by hand
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      performance_target: STANDARD  # manual batch refresh, nobody waits on a deadline
+      email_notifications:
+        on_failure:
+          - ${var.alert_email}
+      tasks:
+        - task_key: refresh_medallion
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.payments_lakehouse.id}
+            full_refresh: false
+      tags:
+        project: payments_lakehouse
+        aidevkit_project: ai-dev-kit

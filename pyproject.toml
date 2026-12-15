@@ -1,0 +1,11 @@
+[project]
+name = "payments-lakehouse"
+version = "0.1.0"
+description = "Payments Lakehouse: gateway outage analysis on Databricks"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "databricks-connect>=16.4,<17.4",
+    "faker",
+    "numpy",
+    "pandas",
+]
